@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h2>Régression Linéaire Multiple</h2>
+        <p class="lead">Analysez la relation entre plusieurs variables indépendantes et une variable dépendante</p>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Uploader un dataset</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('multiple_regression') }}" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="file" class="form-label">Sélectionner un fichier CSV</label>
+                        <input class="form-control" type="file" id="file" name="file" accept=".csv" required>
+                        <div class="form-text">Le fichier doit contenir des en-têtes de colonnes.</div>
+                    </div>
+                    
+                    <div id="columnSelection" class="d-none">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="target_var" class="form-label">Variable dépendante (Y)</label>
+                                <select class="form-select" id="target_var" name="target_var" required>
+                                    <option value="">Sélectionner une variable</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="features" class="form-label">Variables indépendantes (X)</label>
+                                <select class="form-select" id="features" name="features" multiple size="5" required>
+                                </select>
+                                <div class="form-text">Maintenez Ctrl pour sélectionner plusieurs variables.</div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="test_size" class="form-label">Taille de l'ensemble de test (%)</label>
+                                <input type="range" class="form-range" id="test_size" name="test_size" min="10" max="50" value="20" oninput="updateTestSizeValue(this.value)">
+                                <div class="form-text" id="test_size_value">20% des données seront utilisées pour tester le modèle.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Options</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="standardize" name="standardize" checked>
+                                    <label class="form-check-label" for="standardize">
+                                        Standardiser les variables
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="remove_outliers" name="remove_outliers">
+                                    <label class="form-check-label" for="remove_outliers">
+                                        Supprimer les outliers (test de Grubbs)
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary" id="analyzeBtn" disabled>
+                        <i class="fas fa-cogs me-2"></i>Analyser
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        {% if results %}
+        <div class="card">
+            <div class="card-header">
+                <h5>Résultats de la régression linéaire multiple</h5>
+            </div>
+            <div class="card-body">
+                <ul class="nav nav-tabs" id="multipleResultsTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="summary-tab" data-bs-toggle="tab" data-bs-target="#summary" type="button" role="tab">Résumé</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="coefficients-tab" data-bs-toggle="tab" data-bs-target="#coefficients" type="button" role="tab">Coefficients</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="metrics-tab" data-bs-toggle="tab" data-bs-target="#metrics" type="button" role="tab">Métriques</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="diagnostics-tab" data-bs-toggle="tab" data-bs-target="#diagnostics" type="button" role="tab">Diagnostics</button>
+                    </li>
+                </ul>
+                
+                <div class="tab-content p-3 border-start border-end border-bottom" id="multipleResultsTabsContent">
+                    <!-- Résumé -->
+                    <div class="tab-pane fade show active" id="summary" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>Informations sur le modèle</h6>
+                                <table class="table table-striped">
+                                    <tr>
+                                        <th>Variable dépendante</th>
+                                        <td>{{ results.target_var }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Variables indépendantes</th>
+                                        <td>{{ results.features|join(', ') }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Nombre d'observations</th>
+                                        <td>{{ results.n_observations }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Taille de l'ensemble de test</th>
+                                        <td>{{ results.test_size }}%</td>
+                                    </tr>
+                                </table>
+                                
+                                <h6>Équation de régression</h6>
+                                <div class="alert alert-info">
+                                    <p class="mb-0">{{ results.equation }}</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Visualisation</h6>
+                                <img src="data:image/png;base64,{{ results.plot_urls.predictions_vs_actual }}" class="img-fluid" alt="Prédictions vs Valeurs réelles">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Coefficients -->
+                    <div class="tab-pane fade" id="coefficients" role="tabpanel">
+                        <h6>Coefficients du modèle</h6>
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Variable</th>
+                                        <th>Coefficient</th>
+                                        <th>Erreur standard</th>
+                                        <th>Statistique t</th>
+                                        <th>Valeur p</th>
+                                        <th>Intervalle de confiance à 95%</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for feature, coef in results.coefficients.items() %}
+                                    <tr>
+                                        <td>{{ feature }}</td>
+                                        <td>{{ coef.value|round(4) }}</td>
+                                        <td>{{ coef.std_err|round(4) }}</td>
+                                        <td>{{ coef.t_stat|round(4) }}</td>
+                                        <td>{{ coef.p_value|round(6) }}</td>
+                                        <td>[{{ coef.conf_int[0]|round(4) }}, {{ coef.conf_int[1]|round(4) }}]</td>
+                                    </tr>
+                                    {% endfor %}
+                                    <tr class="table-primary">
+                                        <td><strong>Intercept</strong></td>
+                                        <td><strong>{{ results.intercept.value|round(4) }}</strong></td>
+                                        <td>{{ results.intercept.std_err|round(4) }}</td>
+                                        <td>{{ results.intercept.t_stat|round(4) }}</td>
+                                        <td>{{ results.intercept.p_value|round(6) }}</td>
+                                        <td>[{{ results.intercept.conf_int[0]|round(4) }}, {{ results.intercept.conf_int[1]|round(4) }}]</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h6>Importance des variables</h6>
+                        <img src="data:image/png;base64,{{ results.plot_urls.feature_importance }}" class="img-fluid" alt="Importance des caractéristiques">
+                    </div>
+                    
+                    <!-- Métriques -->
+                    <div class="tab-pane fade" id="metrics" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>Métriques d'évaluation</h6>
+                                <table class="table table-striped">
+                                    <tr>
+                                        <th>Métrique</th>
+                                        <th>Entraînement</th>
+                                        <th>Test</th>
+                                    </tr>
+                                    <tr>
+                                        <td>Coefficient de détermination (R²)</td>
+                                        <td>{{ results.metrics.train.r2|round(4) }}</td>
+                                        <td>{{ results.metrics.test.r2|round(4) }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>R² ajusté</td>
+                                        <td>{{ results.metrics.train.adj_r2|round(4) }}</td>
+                                        <td>{{ results.metrics.test.adj_r2|round(4) }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Erreur quadratique moyenne (MSE)</td>
+                                        <td>{{ results.metrics.train.mse|round(4) }}</td>
+                                        <td>{{ results.metrics.test.mse|round(4) }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Racine de l'erreur quadratique moyenne (RMSE)</td>
+                                        <td>{{ results.metrics.train.rmse|round(4) }}</td>
+                                        <td>{{ results.metrics.test.rmse|round(4) }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Erreur absolue moyenne (MAE)</td>
+                                        <td>{{ results.metrics.train.mae|round(4) }}</td>
+                                        <td>{{ results.metrics.test.mae|round(4) }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Tests statistiques globaux</h6>
+                                <table class="table table-striped">
+                                    <tr>
+                                        <th>Statistique F</th>
+                                        <td>{{ results.f_statistic|round(4) }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Valeur p (F-statistic)</th>
+                                        <td>{{ results.f_p_value|round(6) }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Test de Durbin-Watson (autocorrélation)</th>
+                                        <td>{{ results.durbin_watson|round(4) }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Test de Shapiro-Wilk (normalité des résidus)</th>
+                                        <td>{{ results.shapiro_wilk|round(4) }} (p-value: {{ results.shapiro_p_value|round(6) }})</td>
+                                    </tr>
+                                </table>
+                                
+                                <h6>Matrice de corrélation</h6>
+                                <img src="data:image/png;base64,{{ results.plot_urls.correlation_matrix }}" class="img-fluid" alt="Matrice de corrélation">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Diagnostics -->
+                    <div class="tab-pane fade" id="diagnostics" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>Analyse des résidus</h6>
+                                <img src="data:image/png;base64,{{ results.plot_urls.residuals_analysis }}" class="img-fluid" alt="Analyse des résidus">
+                                
+                                <h6 class="mt-3">QQ-Plot des résidus</h6>
+                                <img src="data:image/png;base64,{{ results.plot_urls.qq_plot }}" class="img-fluid" alt="QQ-Plot des résidus">
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Distribution des résidus</h6>
+                                <img src="data:image/png;base64,{{ results.plot_urls.residuals_distribution }}" class="img-fluid" alt="Distribution des résidus">
+                                
+                                <h6 class="mt-3">Leverage plot</h6>
+                                <img src="data:image/png;base64,{{ results.plot_urls.leverage_plot }}" class="img-fluid" alt="Leverage plot">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Gestion de l'upload de fichier CSV
+    const fileInput = document.getElementById('file');
+    const targetVarSelect = document.getElementById('target_var');
+    const featuresSelect = document.getElementById('features');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const columnSelection = document.getElementById('columnSelection');
+    
+    fileInput.addEventListener('change', function() {
+        if (this.files.length === 0) return;
+        
+        const file = this.files[0];
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+            const text = e.target.result;
+            const lines = text.split('\n');
+            const headers = lines[0].split(',').map(h => h.trim());
+            
+            // Vider les selects
+            targetVarSelect.innerHTML = '<option value="">Sélectionner une variable</option>';
+            featuresSelect.innerHTML = '';
+            
+            // Ajouter les options
+            headers.forEach(header => {
+                if (header) {
+                    targetVarSelect.appendChild(new Option(header, header));
+                    
+                    const option = new Option(header, header);
+                    featuresSelect.appendChild(option);
+                }
+            });
+            
+            // Afficher la sélection de colonnes et activer le bouton
+            columnSelection.classList.remove('d-none');
+            analyzeBtn.disabled = false;
+        };
+        
+        reader.readAsText(file);
+    });
+    
+    // Mise à jour de l'affichage de la taille du test set
+    function updateTestSizeValue(value) {
+        document.getElementById('test_size_value').textContent = 
+            value + '% des données seront utilisées pour tester le modèle.';
+    }
+});
+</script>
+{% endblock %}

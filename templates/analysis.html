@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h2>Analyse Exploratoire des Données</h2>
+        <p class="lead">Explorez et visualisez votre dataset avant la modélisation</p>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Uploader un dataset</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('analyze_dataset') }}" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="file" class="form-label">Sélectionner un fichier CSV</label>
+                        <input class="form-control" type="file" id="file" name="file" accept=".csv" required>
+                        <div class="form-text">Le fichier doit contenir des en-têtes de colonnes.</div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-chart-bar me-2"></i>Analyser le dataset
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        {% if analysis %}
+        <div class="card">
+            <div class="card-header">
+                <h5>Résultats de l'analyse exploratoire</h5>
+            </div>
+            <div class="card-body">
+                <ul class="nav nav-tabs" id="analysisTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab">Aperçu</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="stats-tab" data-bs-toggle="tab" data-bs-target="#stats" type="button" role="tab">Statistiques</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="correlation-tab" data-bs-toggle="tab" data-bs-target="#correlation" type="button" role="tab">Corrélations</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="distributions-tab" data-bs-toggle="tab" data-bs-target="#distributions" type="button" role="tab">Distributions</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="missing-tab" data-bs-toggle="tab" data-bs-target="#missing" type="button" role="tab">Valeurs manquantes</button>
+                    </li>
+                </ul>
+                
+                <div class="tab-content p-3 border-start border-end border-bottom" id="analysisTabsContent">
+                    <!-- Aperçu -->
+                    <div class="tab-pane fade show active" id="overview" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>Informations générales</h6>
+                                <table class="table table-striped">
+                                    <tr>
+                                        <th>Nombre d'observations</th>
+                                        <td>{{ analysis.shape[0] }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Nombre de variables</th>
+                                        <td>{{ analysis.shape[1] }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Variables numériques</th>
+                                        <td>{{ analysis.numeric_columns|length }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Variables catégorielles</th>
+                                        <td>{{ analysis.categorical_columns|length }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Valeurs manquantes</th>
+                                        <td>{{ analysis.missing_values.total }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Valeurs dupliquées</th>
+                                        <td>{{ analysis.duplicated_count }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Types de données</h6>
+                                <div class="table-responsive" style="max-height: 300px;">
+                                    <table class="table table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>Variable</th>
+                                                <th>Type</th>
+                                                <th>Valeurs uniques</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for column, dtype in analysis.dtypes.items() %}
+                                            <tr>
+                                                <td>{{ column }}</td>
+                                                <td>{{ dtype }}</td>
+                                                <td>{{ analysis.unique_values[column] }}</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <h6>Aperçu des données (10 premières lignes)</h6>
+                        <div class="table-responsive">
+                            {{ analysis.preview|safe }}
+                        </div>
+                    </div>
+                    
+                    <!-- Statistiques -->
+                    <div class="tab-pane fade" id="stats" role="tabpanel">
+                        <h6>Statistiques descriptives des variables numériques</h6>
+                        <div class="table-responsive">
+                            {{ analysis.descriptive_stats|safe }}
+                        </div>
+                        
+                        {% if analysis.categorical_columns %}
+                        <h6 class="mt-4">Statistiques des variables catégorielles</h6>
+                        <div class="row">
+                            {% for column in analysis.categorical_columns %}
+                            <div class="col-md-6 mb-4">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">{{ column }}</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="table-responsive" style="max-height: 300px;">
+                                            <table class="table table-sm table-striped">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Valeur</th>
+                                                        <th>Count</th>
+                                                        <th>Pourcentage</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for value, count in analysis.value_counts[column].items() %}
+                                                    <tr>
+                                                        <td>{{ value }}</td>
+                                                        <td>{{ count }}</td>
+                                                        <td>{{ (count / analysis.shape[0] * 100)|round(2) }}%</td>
+                                                    </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Corrélations -->
+                    <div class="tab-pane fade" id="correlation" role="tabpanel">
+                        <h6>Matrice de corrélation</h6>
+                        <img src="data:image/png;base64,{{ analysis.plot_urls.correlation_heatmap }}" class="img-fluid" alt="Matrice de corrélation">
+                        
+                        <h6 class="mt-4">Corrélations avec la variable cible (si sélectionnée)</h6>
+                        {% if analysis.target_correlations %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Variable</th>
+                                        <th>Corrélation</th>
+                                        <th>Importance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for var, corr in analysis.target_correlations.items() %}
+                                    <tr>
+                                        <td>{{ var }}</td>
+                                        <td>{{ corr|round(4) }}</td>
+                                        <td>
+                                            {% if corr|abs >= 0.7 %}
+                                            <span class="badge bg-danger">Forte</span>
+                                            {% elif corr|abs >= 0.4 %}
+                                            <span class="badge bg-warning">Moyenne</span>
+                                            {% elif corr|abs >= 0.2 %}
+                                            <span class="badge bg-info">Faible</span>
+                                            {% else %}
+                                            <span class="badge bg-secondary">Très faible</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info">
+                            <p class="mb-0">Aucune variable cible sélectionnée. Pour voir les corrélations avec une variable cible, allez dans l'onglet "Régression Multiple".</p>
+                        </div>
+                        {% endif %}
+                        
+                        <h6 class="mt-4">Pairplot des variables numériques</h6>
+                        <img src="data:image/png;base64,{{ analysis.plot_urls.pairplot }}" class="img-fluid" alt="Pairplot des variables">
+                    </div>
+                    
+                    <!-- Distributions -->
+                    <div class="tab-pane fade" id="distributions" role="tabpanel">
+                        <h6>Distributions des variables numériques</h6>
+                        <img src="data:image/png;base64,{{ analysis.plot_urls.distributions }}" class="img-fluid" alt="Distributions des variables numériques">
+                        
+                        <h6 class="mt-4">Boxplots des variables numériques</h6>
+                        <img src="data:image/png;base64,{{ analysis.plot_urls.boxplots }}" class="img-fluid" alt="Boxplots des variables numériques">
+                        
+                        {% if analysis.categorical_columns %}
+                        <h6 class="mt-4">Distributions des variables catégorielles</h6>
+                        <img src="data:image/png;base64,{{ analysis.plot_urls.categorical_distributions }}" class="img-fluid" alt="Distributions des variables catégorielles">
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Valeurs manquantes -->
+                    <div class="tab-pane fade" id="missing" role="tabpanel">
+                        <h6>Analyse des valeurs manquantes</h6>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Par variable</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="table-responsive" style="max-height: 400px;">
+                                            <table class="table table-striped">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Variable</th>
+                                                        <th>Valeurs manquantes</th>
+                                                        <th>Pourcentage</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for var, count in analysis.missing_values.by_column.items() %}
+                                                    {% if count > 0 %}
+                                                    <tr>
+                                                        <td>{{ var }}</td>
+                                                        <td>{{ count }}</td>
+                                                        <td>{{ (count / analysis.shape[0] * 100)|round(2) }}%</td>
+                                                    </tr>
+                                                    {% endif %}
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Visualisation</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <img src="data:image/png;base64,{{ analysis.plot_urls.missing_matrix }}" class="img-fluid" alt="Matrice des valeurs manquantes">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <h6 class="mt-4">Suggestions pour le traitement des valeurs manquantes</h6>
+                        <div class="alert alert-info">
+                            <ul class="mb-0">
+                                {% if analysis.missing_values.total == 0 %}
+                                <li>Aucune valeur manquante détectée. Aucun traitement nécessaire.</li>
+                                {% else %}
+                                    {% for var, count in analysis.missing_values.by_column.items() %}
+                                    {% if count > 0 %}
+                                    <li>
+                                        <strong>{{ var }}</strong>: {{ count }} valeurs manquantes ({{ (count / analysis.shape[0] * 100)|round(2) }}%)
+                                        {% if (count / analysis.shape[0]) < 0.05 %}
+                                        - Suppression recommandée (faible pourcentage)
+                                        {% elif analysis.dtypes[var] in ['int64', 'float64'] %}
+                                        - Imputation par la médiane/moyenne recommandée
+                                        {% else %}
+                                        - Imputation par le mode recommandée
+                                        {% endif %}
+                                    </li>
+                                    {% endif %}
+                                    {% endfor %}
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

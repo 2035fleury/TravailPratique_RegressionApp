@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-calculator me-2"></i>Régression Linéaire Simple
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if not columns %}
+                    <div class="alert alert-warning">
+                        Veuillez d'abord uploader un fichier contenant des données.
+                    </div>
+                    <a href="{{ url_for('upload_file') }}" class="btn btn-primary">
+                        <i class="fas fa-upload me-2"></i>Uploader un Fichier
+                    </a>
+                {% else %}
+                    <form id="regressionForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="independentVar" class="form-label">Variable Indépendante (X)</label>
+                                    <select class="form-select" id="independentVar" required>
+                                        <option value="">Sélectionner une variable</option>
+                                        {% for col in columns %}
+                                        <option value="{{ col }}">{{ col }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="dependentVar" class="form-label">Variable Dépendante (Y)</label>
+                                    <select class="form-select" id="dependentVar" required>
+                                        <option value="">Sélectionner une variable</option>
+                                        {% for col in columns %}
+                                        <option value="{{ col }}">{{ col }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-play me-2"></i>Exécuter la Régression
+                        </button>
+                    </form>
+                    
+                    <div id="results" class="mt-4" style="display: none;">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="card-title mb-0">Résultats de la Régression</h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="metrics" class="mb-4"></div>
+                                <div id="equation" class="alert alert-info mb-4"></div>
+                                <div id="plot" class="mb-4" style="height: 400px;"></div>
+                                <div id="coefficients" class="table-responsive"></div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('regressionForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const independentVar = document.getElementById('independentVar').value;
+    const dependentVar = document.getElementById('dependentVar').value;
+    
+    if (!independentVar || !dependentVar) {
+        alert('Veuillez sélectionner les deux variables');
+        return;
+    }
+    
+    const resultsDiv = document.getElementById('results');
+    resultsDiv.style.display = 'block';
+    
+    try {
+        const response = await fetch('{{ url_for("simple_regression") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                independent_var: independentVar,
+                dependent_var: dependentVar
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.error) {
+            throw new Error(data.error);
+        }
+        
+        // Display metrics
+        document.getElementById('metrics').innerHTML = `
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="card text-center bg-success text-white">
+                        <div class="card-body">
+                            <h6>R² Score</h6>
+                            <h3>${data.metrics.r2}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center bg-info text-white">
+                        <div class="card-body">
+                            <h6>RMSE</h6>
+                            <h3>${data.metrics.rmse}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center bg-warning text-white">
+                        <div class="card-body">
+                            <h6>MAE</h6>
+                            <h3>${data.metrics.mae}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center bg-danger text-white">
+                        <div class="card-body">
+                            <h6>MSE</h6>
+                            <h3>${data.metrics.mse}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Display equation
+        document.getElementById('equation').innerHTML = `
+            <strong>Équation de régression:</strong> ${data.equation}
+        `;
+        
+        // Display coefficients
+        document.getElementById('coefficients').innerHTML = `
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Paramètre</th>
+                        <th>Valeur</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Intercept</td>
+                        <td>${data.coefficients.intercept.toFixed(4)}</td>
+                    </tr>
+                    <tr>
+                        <td>Pente</td>
+                        <td>${data.coefficients.slope.toFixed(4)}</td>
+                    </tr>
+                </tbody>
+            </table>
+        `;
+        
+        // Create plot
+        const plotData = [
+            {
+                x: data.plot_data.actual.x,
+                y: data.plot_data.actual.y,
+                mode: 'markers',
+                type: 'scatter',
+                name: data.plot_data.actual.name,
+                marker: { color: 'blue' }
+            },
+            {
+                x: data.plot_data.prediction.x,
+                y: data.plot_data.prediction.y,
+                mode: 'lines',
+                type: 'scatter',
+                name: data.plot_data.prediction.name,
+                line: { color: 'red' }
+            }
+        ];
+        
+        const layout = {
+            title: 'Régression Linéaire Simple',
+            xaxis: { title: data.plot_data.labels.x },
+            yaxis: { title: data.plot_data.labels.y }
+        };
+        
+        Plotly.newPlot('plot', plotData, layout);
+        
+    } catch (error) {
+        alert('Erreur: ' + error.message);
+    }
+});
+</script>
+{% endblock %}

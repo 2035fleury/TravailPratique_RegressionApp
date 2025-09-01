@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 text-center mb-5">
+        <h1>Application Avancée de Régression Linéaire</h1>
+        <p class="lead">Analysez vos données avec des modèles de régression linéaire et obtenez des insights détaillés</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-upload fa-3x text-primary"></i>
+                </div>
+                <h5 class="card-title">Upload des Données</h5>
+                <p class="card-text">Importez votre dataset depuis un fichier CSV ou Excel pour commencer l'analyse</p>
+            </div>
+            <div class="card-footer bg-transparent">
+                <a href="{{ url_for('upload_dataset') }}" class="btn btn-primary w-100">Commencer</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-chart-line fa-3x text-success"></i>
+                </div>
+                <h5 class="card-title">Analyse Statistique</h5>
+                <p class="card-text">Explorez vos données avec des statistiques descriptives et visualisations avancées</p>
+            </div>
+            <div class="card-footer bg-transparent">
+                <a href="{{ url_for('upload_dataset') }}" class="btn btn-success w-100">Explorer</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-brain fa-3x text-info"></i>
+                </div>
+                <h5 class="card-title">Modélisation</h5>
+                <p class="card-text">Construisez et évaluez des modèles de régression linéaire avec validation</p>
+            </div>
+            <div class="card-footer bg-transparent">
+                <a href="{{ url_for('upload_dataset') }}" class="btn btn-info w-100">Modéliser</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h4>Fonctionnalités de l'application</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                Support des fichiers CSV et Excel
+                            </li>
+                            <li class="list-group-item">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                Sélection de la variable cible
+                            </li>
+                            <li class="list-group-item">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                Analyse exploratoire des données
+                            </li>
+                            <li class="list-group-item">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                Statistiques descriptives complètes
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                Visualisations interactives
+                            </li>
+                            <li class="list-group-item">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                Métriques d'évaluation détaillées
+                            </li>
+                            <li class="list-group-item">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                Téléchargement des modèles entraînés
+                            </li>
+                            <li class="list-group-item">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                Interface responsive et intuitive
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
