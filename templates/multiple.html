@@ -11,7 +11,7 @@
                 <h5>Uploader un dataset</h5>
             </div>
             <div class="card-body">
-                <form method="POST" action="{{ url_for('multiple_regression') }}" enctype="multipart/form-data">
+                <form method="POST" action="{{ url_for('multiple_regression_analysis') }}" enctype="multipart/form-data">
                     <div class="mb-3">
                         <label for="file" class="form-label">Sélectionner un fichier CSV</label>
                         <input class="form-control" type="file" id="file" name="file" accept=".csv" required>
@@ -260,51 +260,62 @@
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Gestion de l'upload de fichier CSV
     const fileInput = document.getElementById('file');
+    const columnSelection = document.getElementById('columnSelection');
+    const analyzeBtn = document.getElementById('analyzeBtn');
     const targetVarSelect = document.getElementById('target_var');
     const featuresSelect = document.getElementById('features');
-    const analyzeBtn = document.getElementById('analyzeBtn');
-    const columnSelection = document.getElementById('columnSelection');
-    
-    fileInput.addEventListener('change', function() {
-        if (this.files.length === 0) return;
-        
-        const file = this.files[0];
-        const reader = new FileReader();
-        
-        reader.onload = function(e) {
-            const text = e.target.result;
-            const lines = text.split('\n');
-            const headers = lines[0].split(',').map(h => h.trim());
-            
-            // Vider les selects
-            targetVarSelect.innerHTML = '<option value="">Sélectionner une variable</option>';
-            featuresSelect.innerHTML = '';
-            
-            // Ajouter les options
-            headers.forEach(header => {
-                if (header) {
-                    targetVarSelect.appendChild(new Option(header, header));
-                    
-                    const option = new Option(header, header);
-                    featuresSelect.appendChild(option);
-                }
-            });
-            
-            // Afficher la sélection de colonnes et activer le bouton
-            columnSelection.classList.remove('d-none');
+
+    function checkFormReady() {
+        // Active le bouton si une target et au moins une feature sont sélectionnées
+        if (
+            targetVarSelect.value &&
+            Array.from(featuresSelect.selectedOptions).length > 0
+        ) {
             analyzeBtn.disabled = false;
-        };
-        
-        reader.readAsText(file);
-    });
-    
-    // Mise à jour de l'affichage de la taille du test set
-    function updateTestSizeValue(value) {
-        document.getElementById('test_size_value').textContent = 
-            value + '% des données seront utilisées pour tester le modèle.';
+        } else {
+            analyzeBtn.disabled = true;
+        }
     }
+
+    fileInput.addEventListener('change', function() {
+        if (this.files.length === 0) {
+            columnSelection.classList.add('d-none');
+            analyzeBtn.disabled = true;
+            return;
+        }
+        const file = this.files[0];
+        if (file.name.endsWith('.csv')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const lines = text.split('\n');
+                const headers = lines[0].split(',').map(h => h.trim());
+                targetVarSelect.innerHTML = '<option value="">Sélectionner une variable</option>';
+                featuresSelect.innerHTML = '';
+                headers.forEach(header => {
+                    if (header) {
+                        targetVarSelect.appendChild(new Option(header, header));
+                        featuresSelect.appendChild(new Option(header, header));
+                    }
+                });
+                columnSelection.classList.remove('d-none');
+                analyzeBtn.disabled = true;
+            };
+            reader.readAsText(file);
+        } else {
+            alert('Veuillez sélectionner un fichier CSV.');
+        }
+    });
+
+    targetVarSelect.addEventListener('change', checkFormReady);
+    featuresSelect.addEventListener('change', checkFormReady);
+
+    // Met à jour la valeur du slider
+    window.updateTestSizeValue = function(value) {
+        document.getElementById('test_size_value').textContent =
+            value + '% des données seront utilisées pour tester le modèle.';
+    };
 });
 </script>
 {% endblock %}

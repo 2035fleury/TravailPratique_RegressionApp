@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="row">
-    <div class="col-md-12 text-center mb-5">
-        <h1>Application Avancée de Régression Linéaire</h1>
-        <p class="lead">Analysez vos données avec des modèles de régression linéaire et obtenez des insights détaillés</p>
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4">Application de Régression Linéaire</h1>
+        <p class="lead">Analysez vos données avec des modèles de régression linéaire simple et multiple</p>
     </div>
 </div>
 
@@ -16,7 +16,7 @@
                     <i class="fas fa-upload fa-3x text-primary"></i>
                 </div>
                 <h5 class="card-title">Upload des Données</h5>
-                <p class="card-text">Importez votre dataset depuis un fichier CSV ou Excel pour commencer l'analyse</p>
+                <p class="card-text">Importez votre dataset depuis un fichier CSV pour commencer l'analyse</p>
             </div>
             <div class="card-footer bg-transparent">
                 <a href="{{ url_for('upload_dataset') }}" class="btn btn-primary w-100">Commencer</a>
@@ -28,13 +28,13 @@
         <div class="card h-100">
             <div class="card-body text-center">
                 <div class="mb-3">
-                    <i class="fas fa-chart-line fa-3x text-success"></i>
+                    <i class="fas fa-chart-simple fa-3x text-success"></i>
                 </div>
-                <h5 class="card-title">Analyse Statistique</h5>
-                <p class="card-text">Explorez vos données avec des statistiques descriptives et visualisations avancées</p>
+                <h5 class="card-title">Régression Simple</h5>
+                <p class="card-text">Analysez la relation entre deux variables avec la régression linéaire simple</p>
             </div>
             <div class="card-footer bg-transparent">
-                <a href="{{ url_for('upload_dataset') }}" class="btn btn-success w-100">Explorer</a>
+                <a href="{{ url_for('simple_regression') }}" class="btn btn-success w-100">Analyser</a>
             </div>
         </div>
     </div>
@@ -43,13 +43,45 @@
         <div class="card h-100">
             <div class="card-body text-center">
                 <div class="mb-3">
-                    <i class="fas fa-brain fa-3x text-info"></i>
+                    <i class="fas fa-chart-line fa-3x text-info"></i>
                 </div>
-                <h5 class="card-title">Modélisation</h5>
-                <p class="card-text">Construisez et évaluez des modèles de régression linéaire avec validation</p>
+                <h5 class="card-title">Régression Multiple</h5>
+                <p class="card-text">Analysez les relations entre plusieurs variables indépendantes et une variable dépendante</p>
             </div>
             <div class="card-footer bg-transparent">
-                <a href="{{ url_for('upload_dataset') }}" class="btn btn-info w-100">Modéliser</a>
+                <a href="{{ url_for('multiple_regression') }}" class="btn btn-info w-100">Analyser</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-magnifying-glass-chart fa-3x text-warning"></i>
+                </div>
+                <h5 class="card-title">Analyse Exploratoire</h5>
+                <p class="card-text">Explorez vos données avec des statistiques descriptives et visualisations</p>
+            </div>
+            <div class="card-footer bg-transparent">
+                <a href="{{ url_for('data_analysis') }}" class="btn btn-warning w-100">Explorer</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-brain fa-3x text-danger"></i>
+                </div>
+                <h5 class="card-title">Modélisation Avancée</h5>
+                <p class="card-text">Construisez et évaluez des modèles avec validation croisée et métriques détaillées</p>
+            </div>
+            <div class="card-footer bg-transparent">
+                <a href="{{ url_for('upload_dataset') }}" class="btn btn-danger w-100">Modéliser</a>
             </div>
         </div>
     </div>
@@ -67,11 +99,11 @@
                         <ul class="list-group list-group-flush">
                             <li class="list-group-item">
                                 <i class="fas fa-check-circle text-success me-2"></i>
-                                Support des fichiers CSV et Excel
+                                Support des fichiers CSV
                             </li>
                             <li class="list-group-item">
                                 <i class="fas fa-check-circle text-success me-2"></i>
-                                Sélection de la variable cible
+                                Régression linéaire simple et multiple
                             </li>
                             <li class="list-group-item">
                                 <i class="fas fa-check-circle text-success me-2"></i>
@@ -95,7 +127,7 @@
                             </li>
                             <li class="list-group-item">
                                 <i class="fas fa-check-circle text-success me-2"></i>
-                                Téléchargement des modèles entraînés
+                                Validation croisée
                             </li>
                             <li class="list-group-item">
                                 <i class="fas fa-check-circle text-success me-2"></i>

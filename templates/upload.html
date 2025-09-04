@@ -2,127 +2,64 @@
 
 {% block content %}
 <div class="row">
-    <div class="col-lg-8 mx-auto">
+    <div class="col-md-8 mx-auto">
         <div class="card">
             <div class="card-header">
-                <h4 class="card-title mb-0">
-                    <i class="fas fa-upload me-2"></i>Upload de Fichier
-                </h4>
+                <h4 class="card-title">Uploader un Dataset</h4>
             </div>
             <div class="card-body">
-                <div class="alert alert-info">
-                    <i class="fas fa-info-circle me-2"></i>
-                    Formats supportés: CSV, XLSX, XLS. Taille maximale: 16MB
-                </div>
-
-                <form id="uploadForm" enctype="multipart/form-data">
+                <form action="{{ url_for('upload_file') }}" method="post" enctype="multipart/form-data">
                     <div class="mb-3">
-                        <label for="fileInput" class="form-label">Sélectionner un fichier</label>
-                        <input class="form-control" type="file" id="fileInput" name="file" accept=".csv,.xlsx,.xls">
+                        <label for="file" class="form-label">Sélectionnez un fichier CSV</label>
+                        <input class="form-control" type="file" id="file" name="file" accept=".csv" required>
+                        <div class="form-text">Seuls les fichiers CSV sont supportés pour le moment.</div>
                     </div>
-                    
-                    <button type="submit" class="btn btn-primary" id="uploadBtn">
-                        <i class="fas fa-upload me-2"></i>Upload
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-upload me-2"></i>Uploader
                     </button>
+                    <a href="{{ url_for('index') }}" class="btn btn-secondary">Retour</a>
                 </form>
-
-                <div id="uploadProgress" class="mt-3" style="display: none;">
-                    <div class="progress">
-                        <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 0%"></div>
-                    </div>
-                    <div class="text-center mt-2" id="progressText">Traitement...</div>
-                </div>
-
-                <div id="uploadResult" class="mt-3"></div>
             </div>
         </div>
-
-        {% if session.get('current_file') %}
+        
         <div class="card mt-4">
             <div class="card-header">
-                <h5 class="card-title mb-0">Fichier Actuel</h5>
+                <h5>Exemple de format de données</h5>
             </div>
             <div class="card-body">
-                <p><strong>Fichier:</strong> {{ session.current_file }}</p>
-                <p><strong>Colonnes:</strong> {{ session.columns|join(', ') }}</p>
-                <div class="mt-3">
-                    <a href="{{ url_for('analysis') }}" class="btn btn-success me-2">
-                        <i class="fas fa-chart-bar me-2"></i>Analyser les Données
-                    </a>
-                    <a href="{{ url_for('simple_regression') }}" class="btn btn-warning me-2">
-                        <i class="fas fa-calculator me-2"></i>Régression Simple
-                    </a>
-                    <a href="{{ url_for('multiple_regression') }}" class="btn btn-info">
-                        <i class="fas fa-calculator me-2"></i>Régression Multiple
-                    </a>
-                </div>
+                <p>Votre fichier CSV doit contenir:</p>
+                <ul>
+                    <li>Une ligne d'en-tête avec les noms des colonnes</li>
+                    <li>Des données numériques pour les variables continues</li>
+                    <li>Des données catégorielles encodées numériquement si possible</li>
+                </ul>
+                <p>Exemple:</p>
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>age</th>
+                            <th>income</th>
+                            <th>experience</th>
+                            <th>salary</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>25</td>
+                            <td>50000</td>
+                            <td>2</td>
+                            <td>55000</td>
+                        </tr>
+                        <tr>
+                            <td>30</td>
+                            <td>60000</td>
+                            <td>5</td>
+                            <td>65000</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
-        {% endif %}
     </div>
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-document.getElementById('uploadForm').addEventListener('submit', async function(e) {
-    e.preventDefault();
-    
-    const fileInput = document.getElementById('fileInput');
-    const uploadBtn = document.getElementById('uploadBtn');
-    const progressDiv = document.getElementById('uploadProgress');
-    const progressBar = progressDiv.querySelector('.progress-bar');
-    const progressText = document.getElementById('progressText');
-    const resultDiv = document.getElementById('uploadResult');
-    
-    if (!fileInput.files[0]) {
-        showAlert('Veuillez sélectionner un fichier', 'danger');
-        return;
-    }
-    
-    // Show progress
-    uploadBtn.disabled = true;
-    progressDiv.style.display = 'block';
-    progressBar.style.width = '30%';
-    progressText.textContent = 'Upload en cours...';
-    
-    const formData = new FormData();
-    formData.append('file', fileInput.files[0]);
-    
-    try {
-        const response = await fetch('{{ url_for("upload_file") }}', {
-            method: 'POST',
-            body: formData
-        });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-            progressBar.style.width = '100%';
-            progressText.textContent = 'Terminé!';
-            
-            showAlert('Fichier uploadé avec succès!', 'success');
-            
-            // Reload page to show current file info
-            setTimeout(() => location.reload(), 1000);
-        } else {
-            throw new Error(data.error || 'Erreur lors de l\'upload');
-        }
-    } catch (error) {
-        progressDiv.style.display = 'none';
-        uploadBtn.disabled = false;
-        showAlert(error.message, 'danger');
-    }
-});
-
-function showAlert(message, type) {
-    const alertDiv = document.createElement('div');
-    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
-    alertDiv.innerHTML = `
-        ${message}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    `;
-    document.getElementById('uploadResult').appendChild(alertDiv);
-}
-</script>
 {% endblock %}

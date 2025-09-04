@@ -3,49 +3,116 @@
 {% block content %}
 <div class="row">
     <div class="col-md-12">
-        <div class="card mb-4">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h4>Dataset: {{ data.filename }}</h4>
-                <span class="badge bg-secondary">{{ data.shape[0] }} lignes × {{ data.shape[1] }} colonnes</span>
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    {{ df_preview|safe }}
-                </div>
-            </div>
-        </div>
-        
         <div class="card">
-            <div class="card-header">
-                <h4>Configuration de l'analyse</h4>
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">Dataset Chargé avec Succès</h4>
             </div>
             <div class="card-body">
-                <form method="POST" action="{{ url_for('analyze_dataset') }}">
-                    <input type="hidden" name="filename" value="{{ data.filename }}">
-                    
-                    <div class="row mb-3">
-                        <div class="col-md-6">
-                            <label for="target_var" class="form-label">Variable cible (target)</label>
-                            <select class="form-select" id="target_var" name="target_var" required>
-                                <option value="">Sélectionnez une variable</option>
-                                {% for column in data.columns %}
-                                <option value="{{ column }}">{{ column }}</option>
-                                {% endfor %}
-                            </select>
-                            <div class="form-text">Sélectionnez la variable que vous souhaitez prédire.</div>
-                        </div>
-                        
-                        <div class="col-md-6">
-                            <label for="test_size" class="form-label">Taille de l'ensemble de test (%)</label>
-                            <input type="range" class="form-range" id="test_size" name="test_size" min="10" max="50" value="20" oninput="updateTestSizeValue(this.value)">
-                            <div class="form-text" id="test_size_value">20% des données seront utilisées pour tester le modèle.</div>
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Fichier <strong>{{ data.filename }}</strong> chargé avec succès!
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <h5>Informations du Dataset</h5>
+                            </div>
+                            <div class="card-body">
+                                <p><strong>Nombre de lignes:</strong> {{ data.shape[0] }}</p>
+                                <p><strong>Nombre de colonnes:</strong> {{ data.shape[1] }}</p>
+                                <p><strong>Colonnes numériques:</strong> {{ data.numeric_columns|length }}</p>
+                                <p><strong>Colonnes catégorielles:</strong> {{ data.categorical_columns|length }}</p>
+                            </div>
                         </div>
                     </div>
                     
-                    <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-cogs me-2"></i>Lancer l'analyse
-                    </button>
-                </form>
+                    <div class="col-md-6">
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <h5>Colonnes Disponibles</h5>
+                            </div>
+                            <div class="card-body">
+                                <div style="max-height: 200px; overflow-y: auto;">
+                                    <ul class="list-group list-group-flush">
+                                        {% for column in data.columns %}
+                                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                                            {{ column }}
+                                            <span class="badge bg-{{ 'primary' if column in data.numeric_columns else 'secondary' }} rounded-pill">
+                                                {{ data.dtypes[column] }}
+                                            </span>
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5>Aperçu des Données (10 premières lignes)</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            {{ df_preview|safe }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Configuration de l'Analyse</h5>
+                    </div>
+                    <div class="card-body">
+                        <form action="{{ url_for('analyze_dataset') }}" method="post">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="target_var" class="form-label">Variable Cible (Y)</label>
+                                        <select class="form-select" id="target_var" name="target_var" required>
+                                            <option value="">Sélectionnez une variable</option>
+                                            {% for column in data.numeric_columns %}
+                                            <option value="{{ column }}">{{ column }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="test_size" class="form-label">Taille du Test Set (%)</label>
+                                        <input type="number" class="form-control" id="test_size" name="test_size" 
+                                               value="20" min="5" max="40" required>
+                                        <div class="form-text">Pourcentage de données pour le test (5-40%)</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="model_type" class="form-label">Type de Modèle</label>
+                                        <select class="form-select" id="model_type" name="model_type">
+                                            <option value="linear">Régression Linéaire</option>
+                                            <option value="ridge">Régression Ridge</option>
+                                            <option value="lasso">Régression Lasso</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <a href="{{ url_for('upload_dataset') }}" class="btn btn-secondary me-md-2">
+                                    <i class="fas fa-arrow-left me-2"></i>Retour
+                                </a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-play-circle me-2"></i>Lancer l'Analyse
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -54,9 +121,12 @@
 
 {% block scripts %}
 <script>
-function updateTestSizeValue(value) {
-    document.getElementById('test_size_value').textContent = 
-        value + '% des données seront utilisées pour tester le modèle.';
-}
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-select the first numeric column as target
+    const targetSelect = document.getElementById('target_var');
+    if (targetSelect.options.length > 1) {
+        targetSelect.options[1].selected = true;
+    }
+});
 </script>
 {% endblock %}

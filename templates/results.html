@@ -3,250 +3,230 @@
 {% block content %}
 <div class="row">
     <div class="col-md-12">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2>Résultats de l'analyse</h2>
-            <a href="{{ url_for('download_model', model_filename=model_filename) }}" class="btn btn-success">
-                <i class="fas fa-download me-2"></i>Télécharger le modèle
-            </a>
-        </div>
-        
         <div class="card mb-4">
-            <div class="card-header">
-                <h4>Informations sur le dataset</h4>
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">Résultats de l'Analyse</h4>
             </div>
             <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <p><strong>Fichier:</strong> {{ filename }}</p>
-                        <p><strong>Variable cible:</strong> {{ target_var }}</p>
-                        <p><strong>Taille de l'ensemble de test:</strong> {{ test_size }}%</p>
-                    </div>
-                    <div class="col-md-6">
-                        <p><strong>Nombre de caractéristiques:</strong> {{ features|length }}</p>
-                        <p><strong>Caractéristiques utilisées:</strong> {{ features|join(', ') }}</p>
-                    </div>
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Analyse du fichier <strong>{{ filename }}</strong> avec <strong>{{ target_var }}</strong> comme variable cible
                 </div>
-            </div>
-        </div>
-        
-        <ul class="nav nav-tabs" id="resultsTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="metrics-tab" data-bs-toggle="tab" data-bs-target="#metrics" type="button" role="tab">Métriques</button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="coefficients-tab" data-bs-toggle="tab" data-bs-target="#coefficients" type="button" role="tab">Coefficients</button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="stats-tab" data-bs-toggle="tab" data-bs-target="#stats" type="button" role="tab">Statistiques</button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="visualizations-tab" data-bs-toggle="tab" data-bs-target="#visualizations" type="button" role="tab">Visualisations</button>
-            </li>
-        </ul>
-        
-        <div class="tab-content p-3 border-start border-end border-bottom" id="resultsTabsContent">
-            <!-- Métriques -->
-            <div class="tab-pane fade show active" id="metrics" role="tabpanel">
-                <h4>Métriques d'évaluation du modèle</h4>
-                
+
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="card">
-                            <div class="card-header bg-primary text-white">
-                                <h5>Ensemble d'entraînement</h5>
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <h5>Informations du Modèle</h5>
                             </div>
                             <div class="card-body">
-                                <table class="table table-striped">
-                                    <tr>
-                                        <th>Coefficient de détermination (R²)</th>
-                                        <td>{{ metrics.train.r2|round(4) }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>Erreur quadratique moyenne (MSE)</th>
-                                        <td>{{ metrics.train.mse|round(4) }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>Racine de l'erreur quadratique moyenne (RMSE)</th>
-                                        <td>{{ metrics.train.rmse|round(4) }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>Erreur absolue moyenne (MAE)</th>
-                                        <td>{{ metrics.train.mae|round(4) }}</td>
-                                    </tr>
-                                </table>
+                                <p><strong>Type de modèle:</strong> 
+                                    {% if model_type == 'ridge' %}Régression Ridge
+                                    {% elif model_type == 'lasso' %}Régression Lasso
+                                    {% else %}Régression Linéaire Simple
+                                    {% endif %}
+                                </p>
+                                <p><strong>Taille du test set:</strong> {{ test_size }}%</p>
+                                <p><strong>Nombre de features:</strong> {{ features|length }}</p>
+                                <p><strong>Intercept:</strong> {{ intercept|round(4) }}</p>
                             </div>
                         </div>
                     </div>
                     
                     <div class="col-md-6">
-                        <div class="card">
-                            <div class="card-header bg-success text-white">
-                                <h5>Ensemble de test</h5>
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <h5>Équation du Modèle</h5>
                             </div>
                             <div class="card-body">
-                                <table class="table table-striped">
-                                    <tr>
-                                        <th>Coefficient de détermination (R²)</th>
-                                        <td>{{ metrics.test.r2|round(4) }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>Erreur quadratique moyenne (MSE)</th>
-                                        <td>{{ metrics.test.mse|round(4) }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>Racine de l'erreur quadratique moyenne (RMSE)</th>
-                                        <td>{{ metrics.test.rmse|round(4) }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>Erreur absolue moyenne (MAE)</th>
-                                        <td>{{ metrics.test.mae|round(4) }}</td>
-                                    </tr>
-                                </table>
+                                <code class="fs-6">
+                                    y = {{ intercept|round(4) }} 
+                                    {% for feature, coef in coefficients.items() %}
+                                    + {{ coef|round(4) }} * {{ feature }}
+                                    {% endfor %}
+                                </code>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-            
-            <!-- Coefficients -->
-            <div class="tab-pane fade" id="coefficients" role="tabpanel">
-                <h4>Équation de régression</h4>
-                <div class="alert alert-info">
-                    <p class="mb-0">y = {{ intercept|round(4) }} 
-                    {% for feature, coef in coefficients.items() %}
-                        + ({{ coef|round(4) }} × {{ feature }})
-                    {% endfor %}
-                    </p>
-                </div>
-                
-                <h4>Coefficients du modèle</h4>
-                <div class="table-responsive">
-                    <table class="table table-striped">
-                        <thead>
-                            <tr>
-                                <th>Caractéristique</th>
-                                <th>Coefficient</th>
-                                <th>Importance absolue</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for feature, coef in coefficients.items() %}
-                            <tr>
-                                <td>{{ feature }}</td>
-                                <td>{{ coef|round(4) }}</td>
-                                <td>{{ coef|abs|round(4) }}</td>
-                            </tr>
-                            {% endfor %}
-                            <tr class="table-primary">
-                                <td><strong>Intercept</strong></td>
-                                <td colspan="2"><strong>{{ intercept|round(4) }}</strong></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+        </div>
+
+        <!-- Métriques d'évaluation -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Métriques d'Évaluation</h5>
             </div>
-            
-            <!-- Statistiques -->
-            <div class="tab-pane fade" id="stats" role="tabpanel">
-                <h4>Statistiques descriptives</h4>
-                <div class="table-responsive">
-                    <table class="table table-striped">
-                        <thead>
-                            <tr>
-                                <th>Statistique</th>
-                                {% for column in descriptive_stats.keys() %}
-                                <th>{{ column }}</th>
-                                {% endfor %}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for stat in ['count', 'mean', 'std', 'min', '25%', '50%', '75%', 'max'] %}
-                            <tr>
-                                <td><strong>{{ stat }}</strong></td>
-                                {% for column, values in descriptive_stats.items() %}
-                                <td>{{ values[stat]|round(4) if values[stat] is number else values[stat] }}</td>
-                                {% endfor %}
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            
-            <!-- Visualisations -->
-            <div class="tab-pane fade" id="visualizations" role="tabpanel">
-                <h4>Visualisations</h4>
-                
+            <div class="card-body">
                 <div class="row">
-                    <div class="col-md-6 mb-4">
-                        <div class="card">
-                            <div class="card-header">
-                                <h5>Distribution de la variable cible</h5>
+                    <div class="col-md-6">
+                        <div class="card mb-3">
+                            <div class="card-header bg-success text-white">
+                                <h6>Données d'Entraînement</h6>
                             </div>
                             <div class="card-body">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <p><strong>R²:</strong> {{ metrics.train.r2 }}</p>
+                                        <p><strong>MSE:</strong> {{ metrics.train.mse }}</p>
+                                    </div>
+                                    <div class="col-6">
+                                        <p><strong>RMSE:</strong> {{ metrics.train.rmse }}</p>
+                                        <p><strong>MAE:</strong> {{ metrics.train.mae }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card mb-3">
+                            <div class="card-header bg-info text-white">
+                                <h6>Données de Test</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <p><strong>R²:</strong> {{ metrics.test.r2 }}</p>
+                                        <p><strong>MSE:</strong> {{ metrics.test.mse }}</p>
+                                    </div>
+                                    <div class="col-6">
+                                        <p><strong>RMSE:</strong> {{ metrics.test.rmse }}</p>
+                                        <p><strong>MAE:</strong> {{ metrics.test.mae }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h6>Validation Croisée (5 folds)</h6>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>R² moyen:</strong> {{ metrics.cv.mean_r2 }} ± {{ metrics.cv.std_r2 }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Coefficients et Importance des Features -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Coefficients et Importance des Features</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Feature</th>
+                                <th>Coefficient</th>
+                                <th>Importance Absolue</th>
+                                <th>Rang</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for feature in feature_importance %}
+                            <tr>
+                                <td>{{ feature.feature }}</td>
+                                <td class="{{ 'text-success' if feature.coefficient > 0 else 'text-danger' }}">
+                                    {{ feature.coefficient|round(4) }}
+                                </td>
+                                <td>{{ feature.abs_coefficient|round(4) }}</td>
+                                <td><span class="badge bg-primary">{{ loop.index }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visualisations -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Visualisations</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6>Distribution de la Variable Cible</h6>
+                            </div>
+                            <div class="card-body text-center">
                                 <img src="data:image/png;base64,{{ plots.target_dist }}" class="img-fluid" alt="Distribution de la variable cible">
                             </div>
                         </div>
                     </div>
                     
-                    <div class="col-md-6 mb-4">
+                    <div class="col-md-6 mb-3">
                         <div class="card">
                             <div class="card-header">
-                                <h5>Matrice de corrélation</h5>
+                                <h6>Matrice de Corrélation</h6>
                             </div>
-                            <div class="card-body">
+                            <div class="card-body text-center">
                                 <img src="data:image/png;base64,{{ plots.correlation_matrix }}" class="img-fluid" alt="Matrice de corrélation">
                             </div>
                         </div>
                     </div>
                     
-                    <div class="col-md-6 mb-4">
+                    <div class="col-md-6 mb-3">
                         <div class="card">
                             <div class="card-header">
-                                <h5>Prédictions vs Valeurs réelles</h5>
+                                <h6>Prédictions vs Valeurs Réelles</h6>
                             </div>
-                            <div class="card-body">
-                                <img src="data:image/png;base64,{{ plots.predictions_vs_actual }}" class="img-fluid" alt="Prédictions vs Valeurs réelles">
+                            <div class="card-body text-center">
+                                <img src="data:image/png;base64,{{ plots.predictions_vs_actual }}" class="img-fluid" alt="Prédictions vs valeurs réelles">
                             </div>
                         </div>
                     </div>
                     
-                    <div class="col-md-6 mb-4">
+                    <div class="col-md-6 mb-3">
                         <div class="card">
                             <div class="card-header">
-                                <h5>Analyse des résidus</h5>
+                                <h6>Analyse des Résidus</h6>
                             </div>
-                            <div class="card-body">
+                            <div class="card-body text-center">
                                 <img src="data:image/png;base64,{{ plots.residuals_analysis }}" class="img-fluid" alt="Analyse des résidus">
                             </div>
                         </div>
                     </div>
                     
-                    {% if plots.feature_target_relationships %}
-                    <div class="col-md-6 mb-4">
-                        <div class="card">
-                            <div class="card-header">
-                                <h5>Relations caractéristiques-cible</h5>
-                            </div>
-                            <div class="card-body">
-                                <img src="data:image/png;base64,{{ plots.feature_target_relationships }}" class="img-fluid" alt="Relations caractéristiques-cible">
-                            </div>
-                        </div>
-                    </div>
-                    {% endif %}
-                    
                     {% if plots.feature_importance %}
-                    <div class="col-md-6 mb-4">
+                    <div class="col-md-6 mb-3">
                         <div class="card">
                             <div class="card-header">
-                                <h5>Importance des caractéristiques</h5>
+                                <h6>Importance des Features</h6>
                             </div>
-                            <div class="card-body">
-                                <img src="data:image/png;base64,{{ plots.feature_importance }}" class="img-fluid" alt="Importance des caractéristiques">
+                            <div class="card-body text-center">
+                                <img src="data:image/png;base64,{{ plots.feature_importance }}" class="img-fluid" alt="Importance des features">
                             </div>
                         </div>
                     </div>
                     {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h5>Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                    <a href="{{ url_for('upload_dataset') }}" class="btn btn-secondary me-md-2">
+                        <i class="fas fa-arrow-left me-2"></i>Nouvelle Analyse
+                    </a>
+                    <a href="{{ url_for('download_model', model_filename=model_filename) }}" class="btn btn-success me-md-2">
+                        <i class="fas fa-download me-2"></i>Télécharger le Modèle
+                    </a>
+                    <a href="{{ url_for('index') }}" class="btn btn-primary">
+                        <i class="fas fa-home me-2"></i>Accueil
+                    </a>
                 </div>
             </div>
         </div>
